@@ -71,6 +71,7 @@ for (const key of [
   "window",
   "document",
   "HTMLElement",
+  "DocumentFragment",
   "Node",
   "MutationObserver",
   "Element",

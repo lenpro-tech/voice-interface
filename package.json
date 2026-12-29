@@ -1,6 +1,6 @@
 {
   "name": "voice-interface",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "MIT",
   "files": [
@@ -54,7 +54,7 @@
   "sideEffects": false,
   "types": "./dist/index.d.ts",
   "bin": {
-    "voice-interface-assets": "./assets.mjs"
+    "voice-interface-assets": "assets.mjs"
   },
   "homepage": "https://vi.itdevstand.com",
   "repository": {
