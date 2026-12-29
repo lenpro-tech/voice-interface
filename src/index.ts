@@ -1,0 +1,114 @@
+import type {
+  Table,
+  RowData,
+  ColumnFiltersState,
+  FilterFn,
+} from "@tanstack/table-core";
+
+export type Mapping =
+  | { label: string; values: Record<string, string[]> }
+  | {
+      label: string;
+      parse: (
+        phrase: string,
+      ) => { value: [number, number]; match: string } | undefined;
+    };
+export type Schema = Record<string, Mapping>;
+type Suggest = (
+  phrase: string,
+  choices: Record<string, string[]>,
+) => Promise<unknown>;
+const clean = (s: string) =>
+  s
+    .toLowerCase()
+    .replaceAll("ё", "е")
+    .replace(/[^\p{L}\d.,]+/gu, " ")
+    .replace(/[,.](?!\d)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export async function resolveFilters(
+  input: string,
+  schema: Schema,
+  {
+    suggest,
+    ignore = [],
+    blocked = [],
+  }: { suggest?: Suggest; ignore?: string[]; blocked?: string[] } = {},
+) {
+  const phrase = clean(input);
+  if (!phrase) return null;
+  let rest = " " + phrase + " ";
+  const filters: ColumnFiltersState = [];
+  const choices: Record<string, string[]> = {};
+  for (const [id, mapping] of Object.entries(schema)) {
+    if ("parse" in mapping) {
+      const range = mapping.parse(phrase);
+      if (range) {
+        if (
+          !range.value.every(Number.isFinite) ||
+          range.value[0] > range.value[1]
+        )
+          return null;
+        rest = rest.replace(range.match, " ");
+        filters.push({ id, value: range.value });
+      }
+      continue;
+    }
+    choices[id] = Object.keys(mapping.values);
+    const matches = new Set<string>();
+    for (const [value, aliases] of Object.entries(mapping.values)) {
+      for (const alias of [value, ...aliases]) {
+        const token = " " + clean(alias) + " ";
+        if (token.length > 2 && (" " + phrase + " ").includes(token)) {
+          matches.add(value);
+          rest = rest.replaceAll(token, " ");
+        }
+      }
+    }
+    if (matches.size > 1) return null;
+    if (matches.size) filters.push({ id, value: [...matches][0] });
+  }
+  const unknown = rest
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word && !ignore.includes(word));
+  if (!unknown.length && filters.length) return { filters, suggested: false };
+  if (
+    !suggest ||
+    unknown.some((word) => blocked.includes(word)) ||
+    /[0-9]/.test(rest)
+  )
+    return null;
+  for (const filter of filters) delete choices[filter.id];
+  const result = await suggest(unknown.join(" "), choices);
+  if (!result || typeof result !== "object" || Array.isArray(result))
+    return null;
+  let added = false;
+  for (const [id, value] of Object.entries(result)) {
+    if (
+      !Object.hasOwn(choices, id) ||
+      typeof value !== "string" ||
+      !choices[id].includes(value)
+    )
+      return null;
+    filters.push({ id, value });
+    added = true;
+  }
+  return added ? { filters, suggested: true } : null;
+}
+
+export function applyFilters<T extends RowData>(
+  table: Table<T>,
+  filters: ColumnFiltersState,
+) {
+  if (!filters.every((f) => table.getColumn(f.id)?.getCanFilter()))
+    throw Error("Unknown or disabled column");
+  table.setColumnFilters((previous) => [
+    ...previous.filter((f) => !filters.some((next) => next.id === f.id)),
+    ...filters,
+  ]);
+}
+
+export const exact: FilterFn<RowData> = (row, id, value) =>
+  row.getValue(id) === value;

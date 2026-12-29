@@ -1,0 +1,30 @@
+{
+  "name": "voice-table",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./asr": "./dist/asr.js",
+    "./ollama": "./dist/ollama.js"
+  },
+  "scripts": {
+    "build": "tsc --allowJs --declaration --outDir dist --target es2022 --module nodenext --strict --skipLibCheck src/*.js src/*.ts",
+    "test": "npm run build && node --test",
+    "dev": "vite demo --host 127.0.0.1",
+    "demo": "vite build demo",
+    "assets": "node assets.mjs"
+  },
+  "peerDependencies": {
+    "@tanstack/table-core": "^8.21.3"
+  },
+  "devDependencies": {
+    "@tanstack/table-core": "^8.21.3",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

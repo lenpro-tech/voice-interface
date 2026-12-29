@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice Table · Квартиры</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f5;
+        color: #182f2c;
+        font: 16px system-ui;
+      }
+      main {
+        max-width: 920px;
+        margin: 6vh auto;
+        padding: 20px;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 46px);
+        letter-spacing: -0.05em;
+        margin: 12px 0 24px;
+      }
+      small {
+        color: #54756d;
+        font-weight: 650;
+      }
+      form,
+      section {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      input,
+      button {
+        font: inherit;
+        border: 1px solid #c9d6d3;
+        border-radius: 12px;
+        padding: 13px;
+        background: white;
+        color: inherit;
+      }
+      input[type="search"] {
+        flex: 1;
+        min-width: 220px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #e2ede9;
+      }
+      button.primary {
+        background: #116352;
+        color: white;
+        border: none;
+      }
+      button:disabled {
+        opacity: 0.55;
+      }
+      label {
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      p {
+        color: #48635e;
+      }
+      #status {
+        min-height: 1.5em;
+      }
+      section {
+        margin: 16px 0;
+      }
+      #chips button {
+        background: #dcece6;
+        border: none;
+        font-size: 14px;
+        padding: 9px 14px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 16px;
+        border-bottom: 1px solid #e6ece9;
+      }
+      th {
+        font-size: 14px;
+        color: #52716b;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #count {
+        margin-right: auto;
+        font-weight: 600;
+      }
+      #reset {
+        border: none;
+        background: none;
+        font-size: 14px;
+      }
+      dialog {
+        border: none;
+        border-radius: 16px;
+        padding: 24px;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #132c2680;
+      }
+      @media (max-width: 550px) {
+        td,
+        th {
+          padding: 10px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Voice Table</small>
+      <h1>Поиск квартир</h1>
+      <form>
+        <input
+          type="search"
+          aria-label="Запрос"
+          value="Двухкомнатная квартира до 8 млн"
+        /><button type="button" id="mic">🎙 Записать</button
+        ><button class="primary">Найти</button>
+      </form>
+      <p>Например, «Двушка в центре» или «Студия от пяти миллионов»</p>
+      <label
+        ><input type="checkbox" />Предлагать тип квартиры через локальную
+        Qwen</label
+      >
+      <p id="status" role="status"></p>
+      <section id="chips"></section>
+      <section>
+        <span id="count"></span><button id="reset">Сбросить фильтры</button>
+      </section>
+      <table>
+        <thead>
+          <tr>
+            <th>Тип</th>
+            <th>Район</th>
+            <th>Площадь</th>
+            <th>Цена</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <dialog>
+        <h3>Применить предложенные фильтры?</h3>
+        <p></p>
+        <form method="dialog">
+          <button value="cancel">Отмена</button
+          ><button class="primary" value="apply">Применить</button>
+        </form>
+      </dialog>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
