@@ -32,9 +32,9 @@
   "devDependencies": {
     "@fontsource-variable/onest": "^5.3.2",
     "@tanstack/table-core": "^8.21.3",
-    "ag-grid-community": "^35.3.1",
+    "ag-grid-community": "^37.0.0",
     "datatables.net": "^2.3.8",
-    "jsdom": "^27.4.0",
+    "jsdom": "^31.3.0",
     "markdown-it": "^15.2.1",
     "prettier": "^3.10.3",
     "tanstack9": "npm:@tanstack/table-core@^9.3.8",
