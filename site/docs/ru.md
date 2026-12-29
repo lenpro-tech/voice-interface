@@ -4,13 +4,13 @@ Voice Interface связывает фразы с функциями вашего
 
 ## Установка
 
-Пакет ES-модулей с типами TypeScript доступен в GitHub Releases. Выполните в проекте приложения:
+Пакет ES-модулей с типами TypeScript доступен в npm. Выполните в проекте приложения:
 
 ```sh
-npm install https://github.com/lenpro-tech/voice-interface/releases/download/v0.1.0/voice-interface-0.1.0.tgz
+npm install voice-interface
 ```
 
-Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.1.0.tgz`.
+Архивы пакета доступны в [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.1.1.tgz`.
 
 ## Команды сайта
 
