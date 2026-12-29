@@ -4,15 +4,13 @@ Headless voice commands for websites. Register phrases and callbacks, then dispa
 
 ## Install
 
-This repository builds an ESM npm package with TypeScript declarations and no runtime dependencies. Install the local archive until the first registry release.
+Install the ESM package with TypeScript declarations from GitHub Releases. The core has no runtime dependencies.
 
 ```sh
-npm ci
-npm pack
-npm install ./voice-interface-0.1.0.tgz
+npm install https://github.com/lenpro-tech/voice-interface/releases/download/v0.1.0/voice-interface-0.1.0.tgz
 ```
 
-Run the first two commands in this repository. Run the last command in your app with the path to the archive.
+To build from source, run `npm ci` and `npm pack` in the repository. Install the resulting archive in your app with `npm install ./voice-interface-0.1.0.tgz`.
 
 ## Site commands
 
