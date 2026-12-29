@@ -54,7 +54,7 @@
   "sideEffects": false,
   "types": "./dist/index.d.ts",
   "bin": {
-    "voice-interface-assets": "./assets.mjs"
+    "voice-interface-assets": "assets.mjs"
   },
   "homepage": "https://vi.itdevstand.com",
   "repository": {
