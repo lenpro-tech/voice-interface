@@ -3,7 +3,10 @@ import {
   getCoreRowModel,
   getFilteredRowModel,
 } from "@tanstack/table-core";
-import { resolveFilters, applyFilters, exact } from "../src/index.ts";
+import { createVoice } from "../src/index.ts";
+import { createTableCommands } from "../src/table.ts";
+import { tanstack, exact } from "../src/tanstack.ts";
+import { listen } from "../src/browser.js";
 import { ollama } from "../src/ollama.ts";
 import { schema, ignore } from "./schema.js";
 
@@ -84,111 +87,128 @@ function render() {
     }),
   );
 }
-$("#reset").onclick = () => {
-  table.resetColumnFilters(true);
-  status.textContent = "";
-  input.value = "";
-};
-let pending;
-dialog.onclose = () => {
-  if (dialog.returnValue === "apply") applyFilters(table, pending);
-};
-async function search() {
-  status.textContent = "Обработка запроса…";
-  try {
-    const result = await resolveFilters(input.value, schema, {
-      model: $("input[type=checkbox]").checked ? model : undefined,
-      ignore,
-      blocked: ["не", "без", "кроме", "или"],
-    });
-    status.textContent = "";
-    if (!result) {
-      status.textContent = "Уточните запрос. Например, «Двушка до 8 млн».";
-      return;
-    }
-    if (result.suggested) {
-      pending = result.filters;
-      dialog.returnValue = "";
-      dialog.querySelector("p").textContent = pending.map(label).join(" · ");
-      dialog.showModal();
-    } else applyFilters(table, result.filters);
-  } catch (error) {
-    status.textContent = "Ошибка обработки запроса. " + error.message;
-  }
+let sequence = 0;
+const hint = "Скажите «Покажи двушки в центре»";
+let stopListening, timer;
+function message(text) {
+  status.textContent = text || (stopListening ? hint : "");
 }
-function busy(value) {
-  input.disabled = value;
-  mic.disabled = value;
-  $("form .primary").disabled = value;
-  $("#reset").disabled = value;
+const filters = createTableCommands(tanstack(table), schema, {
+  ignore,
+  blocked: ["не", "без", "кроме", "или"],
+  triggers: {
+    search: ["покажи", "найди", "отфильтруй"],
+    reset: ["сбрось фильтры", "покажи всё"],
+    undo: ["отмени", "назад"],
+    confirm: ["примени", "подтверждаю"],
+    cancel: ["отмена", "не надо"],
+  },
+  model: (request) =>
+    $("input[type=checkbox]").checked ? model(request) : Promise.resolve({}),
+  onUnresolved: () => message("Уточните запрос. Например, «Двушка до 8 млн»."),
+  onProposal: (proposal) => {
+    dialog.querySelector("p").textContent = proposal.map(label).join(" · ");
+    dialog.showModal();
+  },
+  onDismiss: () => dialog.close(),
+});
+const voice = createVoice(
+  [
+    ...filters.commands,
+    { phrases: ["стоп", "выключи микрофон"], run: stop },
+    {
+      phrases: ["покажи команды", "помощь"],
+      run: () => {
+        $("details").open = true;
+      },
+    },
+    {
+      phrases: ["скрой команды"],
+      run: () => {
+        $("details").open = false;
+      },
+    },
+  ],
+  { onPrompt: () => message("Что найти?") },
+);
+function stop() {
+  sequence++;
+  stopListening?.();
+  stopListening = undefined;
+  voice.reset();
+  filters.cancel();
+  mic.textContent = "🎙 Включить голос";
+  mic.setAttribute("aria-pressed", "false");
+  message("");
 }
-$("form").onsubmit = async (event) => {
-  event.preventDefault();
-  busy(true);
-  await search();
-  busy(false);
-};
-let worker, recorder;
-async function transcribe(pcm) {
-  worker ??= new Worker(new URL("./worker.js", import.meta.url), {
-    type: "module",
-  });
-  return new Promise((resolve, reject) => {
-    worker.onmessage = ({ data }) =>
-      data.error ? reject(Error(data.error)) : resolve(data.text);
-    worker.onerror = (event) => {
-      worker.terminate();
-      worker = null;
-      reject(Error(event.message));
-    };
-    worker.postMessage(pcm, [pcm.buffer]);
-  });
+function fail(error) {
+  stop();
+  message("Ошибка: " + error.message);
 }
-mic.onclick = async () => {
-  if (recorder) {
-    recorder.stop();
+mic.onclick = () => {
+  if (stopListening) {
+    stop();
     return;
   }
-  busy(true);
-  let stream, context;
+  clearTimeout(timer);
+  mic.textContent = "■ Выключить голос";
+  mic.setAttribute("aria-pressed", "true");
+  message("Загружаю распознавание речи…");
+  stopListening = listen(
+    async (text) => {
+      const current = ++sequence;
+      message("");
+      try {
+        if ((await voice.dispatch(text)) && current === sequence) {
+          clearTimeout(timer);
+          if (!dialog.open) input.value = text;
+        }
+      } catch (error) {
+        fail(error);
+      }
+    },
+    () => message("Слушаю. " + hint),
+    fail,
+  );
+};
+window.addEventListener("pagehide", stop);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stop();
+});
+$("#reset").onclick = () => {
+  sequence++;
+  clearTimeout(timer);
+  voice.reset();
+  filters.reset();
+  input.value = "";
+  message("");
+};
+dialog.querySelector("form").onsubmit = (event) => {
+  event.preventDefault();
+  if (event.submitter.value === "apply") filters.confirm();
+  else filters.cancel();
+};
+dialog.oncancel = () => filters.cancel();
+async function search() {
+  sequence++;
+  clearTimeout(timer);
+  voice.reset();
+  message("");
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    recorder = new MediaRecorder(stream);
-    const chunks = [];
-    recorder.ondataavailable = (event) => chunks.push(event.data);
-    const stopped = new Promise((resolve, reject) => {
-      recorder.onstop = resolve;
-      recorder.onerror = reject;
-    });
-    recorder.start();
-    mic.disabled = false;
-    mic.textContent = "■ Остановить";
-    status.textContent = "Слушаю… До 15 секунд";
-    const timer = setTimeout(() => recorder?.stop(), 15000);
-    try {
-      await stopped;
-    } finally {
-      clearTimeout(timer);
-    }
-    stream.getTracks().forEach((track) => track.stop());
-    mic.disabled = true;
-    mic.textContent = "🎙 Записать";
-    status.textContent =
-      "Распознаю речь… При первом запуске загружается модель.";
-    context = new AudioContext({ sampleRate: 16000 });
-    const audio = await context.decodeAudioData(
-      await new Blob(chunks).arrayBuffer(),
-    );
-    input.value = await transcribe(audio.getChannelData(0));
-    await search();
+    if (!input.value.trim()) filters.reset();
+    else await filters.search(input.value);
   } catch (error) {
-    status.textContent = "Ошибка записи или распознавания. " + error.message;
-  } finally {
-    stream?.getTracks().forEach((track) => track.stop());
-    context?.close();
-    recorder = null;
-    mic.textContent = "🎙 Записать";
-    busy(false);
+    message("Ошибка обработки запроса. " + error.message);
   }
+}
+$("form").onsubmit = (event) => {
+  event.preventDefault();
+  search();
+};
+input.oninput = () => {
+  sequence++;
+  clearTimeout(timer);
+  filters.cancel();
+  timer = setTimeout(search, 450);
 };
 render();

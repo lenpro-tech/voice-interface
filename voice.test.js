@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveFilters, applyFilters } from "./dist/index.js";
+import { resolveFilters } from "./dist/table.js";
+import { applyFilters } from "./dist/tanstack.js";
 import { schema, ignore } from "./demo/schema.js";
 const options = { ignore, blocked: ["не", "без", "кроме", "или"] };
 test("Russian aliases and price bounds", async () => {
@@ -65,9 +66,10 @@ test("update touched columns only", () => {
     { id: "type", value: "Студия" },
   ];
   const table = {
+    getState: () => ({ columnFilters: filters }),
     getColumn: (id) => ({ getCanFilter: () => id === "type" }),
     setColumnFilters: (fn) => {
-      filters = fn(filters);
+      filters = fn;
     },
   };
   applyFilters(table, [{ id: "type", value: "Двушка" }]);
@@ -114,4 +116,82 @@ test("adapter cannot change resolved fields or bypass local checks", async () =>
   for (const input of ["двушка", "не двушка", "до 8", ""]) {
     await resolveFilters(input, schema, { ...options, model: fail });
   }
+});
+
+import { createVoice } from "./dist/index.js";
+import { createTableCommands, vanilla } from "./dist/table.js";
+test("voice triggers are anchored and exact actions win over search", async () => {
+  const calls = [];
+  const voice = createVoice([
+    {
+      phrases: ["покажи", "найди"],
+      argument: true,
+      run: (query) => calls.push(query),
+    },
+    { phrases: ["покажи команды"], run: () => calls.push("help") },
+  ]);
+  assert.equal(await voice.dispatch("Давай покажи двушку"), false);
+  assert.equal(await voice.dispatch("покажите двушку"), false);
+  await voice.dispatch("Покажи команды!");
+  await voice.dispatch("Найди");
+  await voice.dispatch("Двушку в центре");
+  await voice.dispatch("Покажи студию");
+  assert.deepEqual(calls, ["help", "двушку в центре", "студию"]);
+  assert.throws(() => createVoice([{ phrases: ["Все", "Всё"], run() {} }]));
+});
+test("a standalone trigger expires or can be cancelled", async () => {
+  let called = false;
+  const voice = createVoice(
+    [
+      {
+        phrases: ["найди"],
+        argument: true,
+        run: () => {
+          called = true;
+        },
+      },
+    ],
+    { waitMs: 0 },
+  );
+  await voice.dispatch("найди");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await voice.dispatch("двушку");
+  await voice.dispatch("найди");
+  voice.reset();
+  await voice.dispatch("двушку");
+  assert.equal(called, false);
+});
+test("voice filters support undo, reset, confirmation and stale-model cancellation", async () => {
+  const target = vanilla([], () => {});
+  let resolve;
+  const table = createTableCommands(target, schema, {
+    ...options,
+    triggers: {
+      search: ["покажи"],
+      undo: ["отмени"],
+      reset: ["сбрось"],
+      confirm: ["примени"],
+    },
+    model: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  });
+  const voice = createVoice(table.commands);
+  await voice.dispatch("покажи двушку");
+  await voice.dispatch("покажи в центре");
+  await voice.dispatch("отмени");
+  assert.deepEqual(target.read(), [{ id: "type", value: "Двушка" }]);
+  const outdated = voice.dispatch("покажи жильё");
+  await voice.dispatch("сбрось");
+  resolve({ type: "Студия" });
+  await outdated;
+  await voice.dispatch("примени");
+  assert.deepEqual(target.read(), []);
+  const proposal = voice.dispatch("покажи жильё");
+  resolve({ type: "Студия" });
+  await proposal;
+  assert.deepEqual(target.read(), []);
+  await voice.dispatch("примени");
+  assert.deepEqual(target.read(), [{ id: "type", value: "Студия" }]);
 });

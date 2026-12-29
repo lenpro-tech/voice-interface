@@ -56,7 +56,7 @@ export async function createTinyASR(base = "/asr/", language = "ru") {
     x.tinyasr_load(a, model.byteLength, b, vad.byteLength, e, n),
   );
   /** @param {Float32Array} pcm Mono, 16 kHz */
-  return function transcribe(pcm) {
+  function transcribe(pcm) {
     const file = open(
       [new TextEncoder().encode(language + "\0")],
       (lang, e, n) => x.tinyasr_file_new(engine, lang, 4, e, n),
@@ -87,5 +87,33 @@ export async function createTinyASR(base = "/asr/", language = "ru") {
     } finally {
       x.tinyasr_file_free(file);
     }
+  }
+
+  transcribe.stream = () => {
+    const session = open(
+      [new TextEncoder().encode(language + "\0")],
+      (lang, e, n) =>
+        x.tinyasr_session_new(engine, lang, x.tinyasr_clock(), 4, 0, e, n),
+    );
+    let closed = false;
+    return {
+      /** @param {Float32Array} pcm Mono, 16 kHz */
+      push(pcm) {
+        if (closed) throw Error("Session closed");
+        const address = put(pcm);
+        try {
+          return JSON.parse(
+            read(x.tinyasr_session_push(session, address, pcm.length)),
+          );
+        } finally {
+          x.tinyasr_dealloc(address, pcm.byteLength);
+        }
+      },
+      close() {
+        if (!closed) x.tinyasr_session_free(session);
+        closed = true;
+      },
+    };
   };
+  return transcribe;
 }

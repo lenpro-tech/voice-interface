@@ -124,6 +124,18 @@
       dialog::backdrop {
         background: #132c2680;
       }
+      details {
+        margin: 18px 0;
+        color: #48635e;
+      }
+      summary {
+        cursor: pointer;
+      }
+      #mic[aria-pressed="true"] {
+        background: #ffe5df;
+        color: #902c21;
+        border-color: #ffc7bd;
+      }
       @media (max-width: 550px) {
         td,
         th {
@@ -141,11 +153,19 @@
         <input
           type="search"
           aria-label="Запрос"
-          value="Двухкомнатная квартира до 8 млн"
-        /><button type="button" id="mic">🎙 Записать</button
+          placeholder="Двухкомнатная квартира до 8 млн"
+        /><button type="button" id="mic" aria-pressed="false">
+          🎙 Включить голос</button
         ><button class="primary">Найти</button>
       </form>
-      <p>Например, «Двушка в центре» или «Студия от пяти миллионов»</p>
+      <details>
+        <summary>Голосовые команды</summary>
+        <p>
+          «Покажи двушки в центре» · «Найди квартиры до 8 млн» · «Отмени» ·
+          «Сбрось фильтры» · «Стоп»
+        </p>
+        <p>Для предложения модели скажите «Примени» или «Отмена».</p>
+      </details>
       <label
         ><input type="checkbox" />Предлагать тип квартиры через локальную модель
         (Ollama)</label

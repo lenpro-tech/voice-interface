@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { mkdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const base =
@@ -10,12 +11,13 @@ const files = {
   "models/silero_vad.onnx.gz":
     "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
 };
-await mkdir("demo/public/asr", { recursive: true });
+const directory = process.argv[2] ?? "public/asr";
+await mkdir(directory, { recursive: true });
 for (const [path, hash] of Object.entries(files)) {
   const response = await fetch(base + path);
   if (!response.ok) throw Error(path + " HTTP " + response.status);
   const data = Buffer.from(await response.arrayBuffer());
   if (createHash("sha256").update(data).digest("hex") !== hash)
     throw Error("SHA256 mismatch: " + path);
-  await writeFile("demo/public/asr/" + path.split("/").pop(), data);
+  await writeFile(directory + "/" + path.split("/").pop(), data);
 }
