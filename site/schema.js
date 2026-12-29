@@ -83,3 +83,58 @@ export const ignore = [
   "цене",
   "рублей",
 ];
+
+export const english = {
+  type: {
+    label: "Type",
+    values: {
+      Studio: ["studios"],
+      "One bedroom": [
+        "one bedrooms",
+        "1 bedroom",
+        "one bed",
+        "one bedroom apartments",
+      ],
+      "Two bedrooms": [
+        "two bedroom",
+        "2 bedrooms",
+        "2 bedroom",
+        "two beds",
+        "two bed",
+      ],
+      "Three bedrooms": [
+        "three bedroom",
+        "3 bedrooms",
+        "3 bedroom",
+        "three beds",
+      ],
+    },
+  },
+  district: {
+    label: "Neighborhood",
+    values: {
+      Downtown: ["center", "centre"],
+      North: ["north side"],
+      South: ["south side"],
+    },
+  },
+  price: {
+    label: "Rent",
+    parse(phrase) {
+      const match = phrase.match(
+        /(?:^| )(under|below|up to|over|from|above) (\d+(?:,\d{3})?|two thousand|three thousand|one thousand)(?= |$)/,
+      );
+      if (!match) return;
+      const number =
+        { "one thousand": 1000, "two thousand": 2000, "three thousand": 3000 }[
+          match[2]
+        ] ?? Number(match[2].replace(",", ""));
+      return {
+        match: match[0],
+        value: ["under", "below", "up to"].includes(match[1])
+          ? [0, number]
+          : [number, Number.MAX_SAFE_INTEGER],
+      };
+    },
+  },
+};

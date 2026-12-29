@@ -1,0 +1,23 @@
+name: Bug report / Ошибка
+description: Report a reproducible problem / Опишите воспроизводимую ошибку
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment / Версия и окружение
+      description: Package, browser, OS, table adapter, language / Пакет, браузер, ОС, адаптер таблицы, язык
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and sample command / Шаги и пример команды
+      description: Use fictional data. Omit recordings, keys and personal information. / Используйте вымышленные данные без записей, ключей и личной информации.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual results / Ожидаемый и фактический результат
+    validations:
+      required: true

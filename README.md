@@ -1,5 +1,9 @@
 # Voice Interface
 
+[English demo](https://vi.itdevstand.com/) · [Documentation](https://vi.itdevstand.com/docs/) · [Русское демо](https://vi.lenpro.ru/) · [Документация](https://vi.lenpro.ru/docs/) · [Agent guide](AGENTS.md) · [Для агентов](AGENTS.ru.md)
+
+[![CI](https://github.com/lenpro-tech/voice-interface/actions/workflows/ci.yml/badge.svg)](https://github.com/lenpro-tech/voice-interface/actions/workflows/ci.yml)
+
 Headless voice commands for websites. Register phrases and callbacks, then dispatch a final transcript from any recognizer. Use the optional TinyASR browser adapter for local speech recognition or add voice filters to an existing table.
 
 ## Install
@@ -116,7 +120,7 @@ Search updates the mentioned columns. Reset clears mapped columns. Undo restores
 
 For a custom adapter implement `TableTarget` with `read(): Filter[]` and `write(filters: Filter[]): void`. Field IDs correspond to column IDs or row keys. Use strings for categories and inclusive `[min, max]` pairs for numeric ranges.
 
-## Run the Russian apartment demo
+## Run the bilingual demo
 
 Node 22.12+ or 24, a modern browser and a microphone for voice input.
 
@@ -126,13 +130,11 @@ npm run assets
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Try «Двухкомнатная квартира до 8 млн» or record «Покажи двушку в центре». Click “Включить голос” once, wait for the listening indicator, then say «Покажи двушки в центре», «Отмени», «Сбрось фильтры» or «Стоп». Text search runs after 450 ms of inactivity. Remove individual filters using their chips or reset all filters.
+Open http://127.0.0.1:5173. For English use `SITE_LANG=en npm run dev`. Try «Двухкомнатная квартира до 8 млн» or record «Покажи двушку в центре». Click “Включить голос” once, wait for the listening indicator, then say «Покажи двушки в центре», «Отмени», «Сбрось фильтры» or «Стоп». Text search runs after 450 ms of inactivity. Remove individual filters using their chips or reset all filters.
 
 The first activation loads about 35 MiB of local assets. A worker runs TinyASR on 16 kHz audio. The demo stops listening when the tab is hidden. The demo has eight fictional listings.
 
-For optional local suggestions, start Ollama, run `ollama pull qwen2.5:0.5b` and enable the checkbox. Try «Квартира с двумя комнатами». The demo sends unmatched words and apartment types to Ollama. Verify suggestions before applying them. The default endpoint is http://127.0.0.1:11434/api/generate.
-
-For ranges, provide a `parse(phrase)` function returning `{match, value: [min, max]}` or undefined. Use TanStack's `inNumberRange` filter. See [the demo mappings](demo/schema.js) for Russian price expressions. The demo supports one price bound per query and exact aliases, with case and ё normalization.
+For ranges, provide a `parse(phrase)` function returning `{match, value: [min, max]}` or undefined. Use TanStack's `inNumberRange` filter. See [the demo mappings](site/schema.js) for Russian price expressions. The demo supports one price bound per query and exact aliases, with case and ё normalization.
 
 Unmatched terms or conflicting values return null. An optional model adapter can propose values for unresolved categorical fields. The original `suggest(phrase, choices)` callback is also supported. Pass only one of these options. The library validates keys and values and marks the result as suggested. The application must decide whether to apply it. The model can misunderstand a phrase even when its output is valid.
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveFilters } from "./dist/table.js";
 import { applyFilters } from "./dist/tanstack.js";
-import { schema, ignore } from "./demo/schema.js";
+import { schema, ignore } from "./site/schema.js";
 const options = { ignore, blocked: ["не", "без", "кроме", "или"] };
 test("Russian aliases and price bounds", async () => {
   for (const phrase of [

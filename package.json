@@ -20,18 +20,22 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test",
-    "dev": "vite demo --host 127.0.0.1",
-    "demo": "vite build demo",
-    "assets": "node assets.mjs demo/public/asr",
+    "dev": "vite --config site/vite.config.mjs --host 127.0.0.1",
+    "demo": "npm run site",
+    "assets": "node assets.mjs site/public/asr",
     "prepack": "npm run build",
-    "check": "npm run typecheck && npm test && npm run demo",
-    "typecheck": "tsc --strict --skipLibCheck --noEmit --target es2022 --module nodenext adapters.types.ts"
+    "check": "npm run typecheck && npm test && npm run site && npm run site:check",
+    "typecheck": "tsc --strict --skipLibCheck --noEmit --target es2022 --module nodenext adapters.types.ts",
+    "site": "node site/build.mjs",
+    "site:check": "node site/check.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
     "@tanstack/table-core": "^8.21.3",
     "ag-grid-community": "^35.3.1",
     "datatables.net": "^2.3.8",
     "jsdom": "^27.4.0",
+    "markdown-it": "^14.4.1",
     "prettier": "^3.10.3",
     "tanstack9": "npm:@tanstack/table-core@^9.3.8",
     "typescript": "^5.9.3",
@@ -51,5 +55,11 @@
   "types": "./dist/index.d.ts",
   "bin": {
     "voice-interface-assets": "./assets.mjs"
-  }
+  },
+  "homepage": "https://vi.itdevstand.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lenpro-tech/voice-interface.git"
+  },
+  "bugs": "https://github.com/lenpro-tech/voice-interface/issues"
 }

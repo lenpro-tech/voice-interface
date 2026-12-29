@@ -1,0 +1,16 @@
+name: Feature request / Предложение
+description: Suggest a command, integration or improvement / Предложите команду, интеграцию или улучшение
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Use case / Сценарий
+      description: What should the user be able to do? / Что пользователь сможет сделать?
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example commands and expected actions / Примеры команд и ожидаемые действия
+    validations:
+      required: true

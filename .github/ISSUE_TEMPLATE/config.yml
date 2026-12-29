@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://vi.itdevstand.com/docs/
+    about: Integration guide and examples
+  - name: Документация
+    url: https://vi.lenpro.ru/docs/
+    about: Руководство и примеры интеграции
