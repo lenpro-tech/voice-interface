@@ -14,7 +14,12 @@ export type Mapping =
       ) => { value: [number, number]; match: string } | undefined;
     };
 export type Schema = Record<string, Mapping>;
-type Suggest = (
+export type ModelRequest = {
+  phrase: string;
+  fields: Record<string, { label: string; values: string[] }>;
+};
+export type ModelAdapter = (request: ModelRequest) => Promise<unknown>;
+export type Suggest = (
   phrase: string,
   choices: Record<string, string[]>,
 ) => Promise<unknown>;
@@ -31,11 +36,28 @@ export async function resolveFilters(
   input: string,
   schema: Schema,
   {
+    model,
     suggest,
     ignore = [],
     blocked = [],
-  }: { suggest?: Suggest; ignore?: string[]; blocked?: string[] } = {},
+  }: {
+    model?: ModelAdapter;
+    suggest?: Suggest;
+    ignore?: string[];
+    blocked?: string[];
+  } = {},
 ) {
+  if (model && suggest) throw new Error("Provide either model or suggest");
+  const adapter: ModelAdapter | undefined =
+    model ??
+    (suggest &&
+      (({ phrase, fields }) =>
+        suggest(
+          phrase,
+          Object.fromEntries(
+            Object.entries(fields).map(([id, field]) => [id, field.values]),
+          ),
+        )));
   const phrase = clean(input);
   if (!phrase) return null;
   let rest = " " + phrase + " ";
@@ -75,13 +97,24 @@ export async function resolveFilters(
     .filter((word) => word && !ignore.includes(word));
   if (!unknown.length && filters.length) return { filters, suggested: false };
   if (
-    !suggest ||
+    !unknown.length ||
+    !adapter ||
     unknown.some((word) => blocked.includes(word)) ||
     /[0-9]/.test(rest)
   )
     return null;
   for (const filter of filters) delete choices[filter.id];
-  const result = await suggest(unknown.join(" "), choices);
+  if (!Object.keys(choices).length) return null;
+  const unmatched = unknown.join(" ");
+  const result = await adapter({
+    phrase: unmatched,
+    fields: Object.fromEntries(
+      Object.entries(choices).map(([id, values]) => [
+        id,
+        { label: schema[id].label, values: [...values] },
+      ]),
+    ),
+  });
   if (!result || typeof result !== "object" || Array.isArray(result))
     return null;
   let added = false;

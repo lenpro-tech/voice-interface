@@ -77,3 +77,41 @@ test("update touched columns only", () => {
   ]);
   assert.throws(() => applyFilters(table, [{ id: "price", value: 1 }]));
 });
+test("provider-neutral adapter receives only unresolved fields and proposes multiple values", async () => {
+  const result = await resolveFilters(
+    "жильё с двумя комнатами возле парка до 8 млн",
+    schema,
+    {
+      ...options,
+      model: async (request) => {
+        assert.equal(request.phrase, "жилье с двумя комнатами возле парка");
+        assert.deepEqual(Object.keys(request.fields), ["type", "district"]);
+        assert.equal(request.fields.type.label, "Тип");
+        assert.ok(request.fields.type.values.includes("Двушка"));
+        return { type: "Двушка", district: "Север" };
+      },
+    },
+  );
+  assert.deepEqual(result, {
+    suggested: true,
+    filters: [
+      { id: "price", value: [0, 8000000] },
+      { id: "type", value: "Двушка" },
+      { id: "district", value: "Север" },
+    ],
+  });
+});
+test("adapter cannot change resolved fields or bypass local checks", async () => {
+  const model = async () => ({ type: "Студия", district: "Юг" });
+  assert.equal(
+    await resolveFilters("двушка рядом с парком", schema, {
+      ...options,
+      model,
+    }),
+    null,
+  );
+  const fail = async () => assert.fail("Unexpected model call");
+  for (const input of ["двушка", "не двушка", "до 8", ""]) {
+    await resolveFilters(input, schema, { ...options, model: fail });
+  }
+});

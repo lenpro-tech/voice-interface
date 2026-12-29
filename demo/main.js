@@ -12,10 +12,18 @@ const input = $("input[type=search]"),
   mic = $("#mic"),
   status = $("#status"),
   dialog = $("dialog");
-const suggest = ollama(
+const classify = ollama(
   "type",
   "Определи тип квартиры. Если число комнат неизвестно, верни пустую строку. Примеры: две комнаты → Двушка, двумя комнатами → Двушка, трехкомнатное жильё → Трёшка, один район → пустая строка.",
 );
+// Replace this callback with a model endpoint or SDK integration.
+const model = ({ phrase, fields }) =>
+  classify(
+    phrase,
+    Object.fromEntries(
+      Object.entries(fields).map(([id, field]) => [id, field.values]),
+    ),
+  );
 const data = [
   ["Двушка", "Центр", 54, 7800000],
   ["Студия", "Юг", 28, 3800000],
@@ -89,7 +97,7 @@ async function search() {
   status.textContent = "Обработка запроса…";
   try {
     const result = await resolveFilters(input.value, schema, {
-      suggest: $("input[type=checkbox]").checked ? suggest : undefined,
+      model: $("input[type=checkbox]").checked ? model : undefined,
       ignore,
       blocked: ["не", "без", "кроме", "или"],
     });
@@ -105,8 +113,7 @@ async function search() {
       dialog.showModal();
     } else applyFilters(table, result.filters);
   } catch (error) {
-    status.textContent =
-      "Ошибка обработки. Проверьте подключение к Ollama. " + error.message;
+    status.textContent = "Ошибка обработки запроса. " + error.message;
   }
 }
 function busy(value) {

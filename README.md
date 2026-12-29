@@ -43,7 +43,35 @@ if (result && !result.suggested) applyFilters(table, result.filters)
 
 For ranges, provide a `parse(phrase)` function returning `{match, value: [min, max]}` or undefined. Use TanStack's `inNumberRange` filter. See [the demo mappings](demo/schema.js) for Russian price expressions. The demo supports one price bound per query and exact aliases, with case and ё normalization.
 
-Unmatched terms or conflicting values return null. An optional `suggest(phrase, choices)` callback can propose values for unresolved categorical fields. The library validates keys and values and marks the result as suggested. The application must decide whether to apply it. The model can misunderstand a phrase even when its output is valid.
+Unmatched terms or conflicting values return null. An optional model adapter can propose values for unresolved categorical fields. The original `suggest(phrase, choices)` callback is also supported. Pass only one of these options. The library validates keys and values and marks the result as suggested. The application must decide whether to apply it. The model can misunderstand a phrase even when its output is valid.
+
+### Connect your own model
+
+Use any provider, local runtime, or application backend. No provider SDK is required by Voice Table. For hosted models, keep API credentials on the server.
+
+```ts
+import { resolveFilters, type ModelAdapter } from 'voice-table'
+
+const model: ModelAdapter = async request => {
+  const response = await fetch('/api/voice-filters', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request)
+  })
+  if (!response.ok) throw new Error(`Model endpoint: ${response.status}`)
+  return response.json()
+}
+
+const proposal = await resolveFilters(transcript, schema, { model, ignore, blocked })
+```
+
+The endpoint is application-defined. It receives only unmatched words and unresolved categorical fields, for example:
+
+```json
+{"phrase":"жильё с двумя комнатами","fields":{"type":{"label":"Тип","values":["Студия","Двушка"]}}}
+```
+
+Return a JSON object such as `{"type":"Двушка"}` or `{}` to abstain. Omit unspecified fields. Decode provider-specific envelopes or tool calls inside the adapter. Multiple fields can be returned together. Unknown fields, invalid values and attempts to overwrite recognized filters reject the entire proposal. Transport errors propagate to the caller. The adapter is skipped for complete matches, blocked words, unresolved digits and queries with no available categorical fields. Range parsing remains local.
 
 - `voice-table/asr` exports `createTinyASR(base, language)`. Serve the assets under `/asr/` by default. Reuse the returned transcriber in a worker and terminate the worker to release model memory.
 - `voice-table/ollama` exports `ollama(field, instructions, model, url)` for one categorical field per call.
