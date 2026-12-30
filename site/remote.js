@@ -151,6 +151,9 @@ async function start() {
     { onPrompt: () => message(c.prompt) },
   );
   const examples = table.examples;
+  const compound = ru
+    ? "Найди парк в центре до 8 млн и отсортируй по цене"
+    : "Find Park in Central up to 2000 dollars and sort by rent";
   const add = (parent, phrase) => {
     const el = document.createElement("button");
     el.dataset.command = phrase;
@@ -159,15 +162,10 @@ async function start() {
   };
   const primary = $(".examples");
   const extra = $("details .examples");
-  for (const phrase of [
-    ...examples.slice(0, 2),
-    ...examples.slice(3, 4),
-    examples.at(-1),
-  ])
+  for (const phrase of [compound, ...examples.slice(0, 2), examples.at(-1)])
     add(primary, phrase);
   for (const phrase of [
-    ...examples.slice(2, 3),
-    ...examples.slice(4, -1),
+    ...examples.slice(2, -1),
     ...table.commands
       .filter((command) => !command.argument && command.phrases.length === 1)
       .map((command) => command.phrases[0]),

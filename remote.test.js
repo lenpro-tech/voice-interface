@@ -83,3 +83,114 @@ test("latest query wins even if a transport ignores abort", async () => {
   await Promise.all([first, second]);
   assert.deepEqual(rendered, [["Park"]]);
 });
+
+test("one Russian phrase sends one request with text, a category, a unit and a sort", async () => {
+  const requests = [];
+  const table = createRemoteTable(
+    {
+      language: "ru",
+      columns: [
+        metadata.columns[0],
+        {
+          id: "district",
+          label: "Район",
+          type: "enum",
+          values: { Центр: ["центре"] },
+        },
+        {
+          id: "price",
+          label: "Цена",
+          type: "number",
+          min: 2000000,
+          max: 14000000,
+          units: { млн: 1000000, миллионов: 1000000 },
+          sortable: true,
+          sortLabel: "цене",
+        },
+      ],
+    },
+    {
+      request: async (q) => {
+        requests.push(q);
+        return { total: 20, rows: [] };
+      },
+      onPage() {},
+    },
+  );
+  const voice = createVoice(table.commands);
+  await voice.dispatch("Найди парк в центре до 8 млн и отсортируй по цене");
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0], {
+    page: 1,
+    pageSize: 10,
+    search: "парк",
+    filters: { district: "Центр", price: [2000000, 8000000] },
+    sort: { id: "price", direction: "asc" },
+  });
+  await voice.dispatch(
+    "Найди парк в центре до восьми миллионов и отсортируй по цене по убыванию",
+  );
+  assert.equal(requests.length, 2);
+  assert.equal(table.query.sort.direction, "desc");
+  for (const phrase of [
+    "найди парк в центре до 8",
+    "найди парк до 8 млн и отсортируй по рейтингу",
+    "найди парк не в центре",
+  ])
+    await voice.dispatch(phrase);
+  assert.equal(requests.length, 2);
+});
+test("English commands infer unique units and reject ambiguous bounds", async () => {
+  const requests = [];
+  const table = createRemoteTable(
+    {
+      language: "en",
+      columns: [
+        { id: "name", label: "Name", type: "text", searchable: true },
+        {
+          id: "region",
+          label: "Region",
+          type: "enum",
+          values: { Central: [] },
+        },
+        {
+          id: "rent",
+          label: "Rent",
+          type: "number",
+          units: { dollars: 1 },
+          min: 500,
+          max: 3500,
+          sortable: true,
+        },
+        { id: "area", label: "Area", type: "number", units: { meters: 1 } },
+        { id: "length", label: "Length", type: "number", units: { meters: 1 } },
+      ],
+    },
+    {
+      request: async (q) => {
+        requests.push(q);
+        return { total: 20, rows: [] };
+      },
+      onPage() {},
+    },
+  );
+  const voice = createVoice(table.commands);
+  await voice.dispatch(
+    "Find Park in Central under 2000 dollars and sort by rent descending",
+  );
+  assert.deepEqual(requests, [
+    {
+      search: "park",
+      filters: { region: "Central", rent: [500, 2000] },
+      sort: { id: "rent", direction: "desc" },
+      page: 1,
+      pageSize: 10,
+    },
+  ]);
+  await voice.dispatch("Find Park up to 50 meters");
+  assert.equal(requests.length, 1);
+  await voice.dispatch("Show area up to 50 meters and sort by rent");
+  assert.equal(requests.length, 2);
+  assert.equal(table.query.filters.area[1], 50);
+  assert.equal(table.query.sort.direction, "asc");
+});

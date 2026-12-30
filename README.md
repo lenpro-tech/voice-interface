@@ -170,8 +170,10 @@ const table = createRemoteTable(metadata, {
 });
 const voice = createVoice(table.commands);
 await table.refresh();
-await voice.dispatch("Find Park");
+await voice.dispatch("Find Park in Central up to 2000 dollars and sort by rent");
 ```
+
+A combined phrase sends one request. Sorting defaults to ascending. A unit such as “dollars” identifies a numeric column when only one column uses it. Name the field when multiple columns share a unit.
 
 “Find Park”, “Show in Central” and “Sort by Rent descending” refine the same query. Changing filters or sorting returns to page one. “Reset filters” clears the query. The server validates allowed fields and values, searches, filters and sorts before pagination, then returns `{ rows, total }`. New requests abort older ones. Call `table.dispose()` on unmount.
 

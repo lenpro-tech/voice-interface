@@ -18,22 +18,7 @@ export type Suggest = (
   phrase: string,
   choices: Record<string, string[]>,
 ) => Promise<unknown>;
-export async function resolveFilters(
-  input: string,
-  schema: Schema,
-  {
-    model,
-    suggest,
-    ignore = [],
-    blocked = [],
-  }: {
-    model?: ModelAdapter;
-    suggest?: Suggest;
-    ignore?: string[];
-    blocked?: string[];
-  } = {},
-) {
-  if (model && suggest) throw new Error("Provide either model or suggest");
+export function matchFilters(input: string, schema: Schema, ignore: string[]) {
   const phrase = clean(input);
   if (!phrase) return null;
   let rest = " " + phrase + " ";
@@ -73,6 +58,28 @@ export async function resolveFilters(
     .trim()
     .split(/\s+/)
     .filter((word) => word && !ignore.includes(word));
+  return { filters, choices, unknown, rest };
+}
+
+export async function resolveFilters(
+  input: string,
+  schema: Schema,
+  {
+    model,
+    suggest,
+    ignore = [],
+    blocked = [],
+  }: {
+    model?: ModelAdapter;
+    suggest?: Suggest;
+    ignore?: string[];
+    blocked?: string[];
+  } = {},
+) {
+  if (model && suggest) throw new Error("Provide either model or suggest");
+  const matched = matchFilters(input, schema, ignore);
+  if (!matched) return null;
+  const { filters, choices, unknown, rest } = matched;
   if (!unknown.length && filters.length) return { filters, suggested: false };
   if (
     !unknown.length ||
