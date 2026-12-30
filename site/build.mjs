@@ -31,6 +31,6 @@ for (const [lang, site] of Object.entries(sites)) {
   );
   await writeFile(
     out + "/sitemap.xml",
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site.host}/</loc></url><url><loc>${site.host}/docs/</loc></url></urlset>`,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site.host}/</loc></url><url><loc>${site.host}/docs/</loc></url><url><loc>${site.host}/server.html</loc></url></urlset>`,
   );
 }

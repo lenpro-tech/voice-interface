@@ -666,3 +666,86 @@ pre {
     font-size: 12px;
   }
 }
+.modes {
+  margin: 0 0 18px;
+  gap: 22px;
+  font-size: 15px;
+}
+.modes a:last-child {
+  padding: 0;
+  border: 0;
+}
+.modes [aria-current] {
+  color: var(--blue);
+  font-weight: 620;
+}
+.remote th,
+.remote td {
+  width: 25%;
+  text-align: left;
+}
+.remote th:last-child,
+.remote td:last-child {
+  text-align: right;
+}
+.remote #filters span {
+  background: var(--light);
+  color: var(--blue);
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.remote pre {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #111426;
+  color: #d9e3ff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.remote .toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.remote .toolbar button:not(#reset) {
+  font-size: 20px;
+}
+.remote .toolbar #page {
+  font-size: 14px;
+}
+.remote .results[aria-busy="true"] {
+  opacity: 0.75;
+}
+@media (max-width: 480px) {
+  .remote th:nth-child(3),
+  .remote td:nth-child(3) {
+    display: table-cell;
+  }
+  .remote th,
+  .remote td {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .remote th:last-child,
+  .remote td:last-child {
+    width: 32%;
+    font-size: 11px;
+  }
+  .remote th:first-child,
+  .remote td:first-child {
+    width: 24%;
+  }
+  .remote th:nth-child(2),
+  .remote td:nth-child(2) {
+    width: 23%;
+  }
+  .remote th:nth-child(3),
+  .remote td:nth-child(3) {
+    width: 21%;
+  }
+  .modes {
+    font-size: 13px;
+    gap: 14px;
+  }
+}

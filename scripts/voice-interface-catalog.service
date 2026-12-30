@@ -1,0 +1,17 @@
+[Unit]
+Description=Voice Interface sample catalog
+After=network.target
+
+[Service]
+Type=simple
+User=vi-catalog
+Group=vi-catalog
+ExecStart=/usr/bin/python3 -I -B /opt/voice-interface/catalog.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

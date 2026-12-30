@@ -20,6 +20,7 @@ for (const [lang, site] of Object.entries(sites)) {
   for (const file of [
     "index.html",
     "docs/index.html",
+    "server.html",
     "AGENTS.md",
     "llms.txt",
     "llms-full.txt",
@@ -57,6 +58,33 @@ for (const [lang, site] of Object.entries(sites)) {
         url,
       );
     }
+  }
+  if (live) {
+    const api = site.host + "/api/voice-table/";
+    const metadata = await fetch(api + "metadata?lang=" + lang);
+    assert.equal(metadata.status, 200);
+    const description = await metadata.json();
+    assert.equal(description.language, lang);
+    const search = description.columns.find((c) => c.searchable);
+    const response = await fetch(api + "search?lang=" + lang, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        search: search.example,
+        sort: { id: "price", direction: "desc" },
+        page: 2,
+        pageSize: 6,
+      }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.total, 20);
+    assert.equal(result.rows.length, 6);
+    assert.ok(
+      result.rows.every(
+        (row, i) => !i || row.price <= result.rows[i - 1].price,
+      ),
+    );
   }
   console.log(
     lang,

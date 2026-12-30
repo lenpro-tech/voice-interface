@@ -15,7 +15,8 @@
     "./tanstack": "./dist/tanstack.js",
     "./ag-grid": "./dist/ag-grid.js",
     "./datatables": "./dist/datatables.js",
-    "./ollama": "./dist/ollama.js"
+    "./ollama": "./dist/ollama.js",
+    "./remote": "./dist/remote.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -24,10 +25,12 @@
     "demo": "npm run site",
     "assets": "node assets.mjs site/public/asr",
     "prepack": "npm run build",
-    "check": "npm run typecheck && npm test && npm run site && npm run site:check",
+    "check": "npm run typecheck && npm test && npm run test:api && npm run site && npm run site:check",
     "typecheck": "tsc --strict --skipLibCheck --noEmit --target es2022 --module nodenext adapters.types.ts",
     "site": "node site/build.mjs",
-    "site:check": "node site/check.mjs"
+    "site:check": "node site/check.mjs",
+    "api": "python3 -B server/catalog.py",
+    "test:api": "python3 -B server/test_catalog.py"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "^6.0.0",

@@ -26,4 +26,4 @@ jobs:
           npm pack --pack-destination "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
           npm install --ignore-scripts ./voice-interface-*.tgz
-          node --input-type=module -e 'for (const name of ["", "/browser", "/asr", "/table", "/tanstack", "/ag-grid", "/datatables", "/ollama"]) await import("voice-interface"+name)'
+          node --input-type=module -e 'for (const name of ["", "/browser", "/asr", "/table", "/remote", "/tanstack", "/ag-grid", "/datatables", "/ollama"]) await import("voice-interface"+name)'

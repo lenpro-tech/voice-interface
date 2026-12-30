@@ -56,7 +56,9 @@ export async function resolveFilters(
     choices[id] = Object.keys(mapping.values);
     const matches = new Set<string>();
     for (const [value, aliases] of Object.entries(mapping.values)) {
-      for (const alias of [value, ...aliases]) {
+      for (const alias of [...aliases, value].sort(
+        (a, b) => b.length - a.length,
+      )) {
         const token = " " + clean(alias) + " ";
         if (token.length > 2 && (" " + phrase + " ").includes(token)) {
           matches.add(value);
