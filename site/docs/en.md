@@ -122,7 +122,7 @@ Unmatched terms or conflicting values return null. An optional model adapter can
 
 ## Server-side tables
 
-[Try the demo](https://vi.itdevstand.com/server.html). For local development run `npm run api` in a separate terminal and `npm run dev` for the site. The API requires Python 3.6+ with SQLite. Install `voice-interface@0.2.0` or later to use `voice-interface/remote`.
+[Try the demo](https://vi.itdevstand.com/server.html). For local development run `npm run api` in a separate terminal and `npm run dev` for the site. The API requires Python 3.6+ with SQLite. The `voice-interface/remote` adapter requires version 0.2.0 or later of `voice-interface`.
 
 The server supplies `language` and `columns`. Each column needs an `id`, `label` and `type`. Set `searchable` for text search, `values` for enum labels and aliases, and `min`, `max` and `units` for numeric bounds and multipliers. Enable sorting with `sortable`. Use `sortLabel`, `filterLabel` and `aliases` for alternative names. The library generates Russian or English commands and examples in `table.examples`.
 
