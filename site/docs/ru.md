@@ -10,7 +10,7 @@ Voice Interface связывает фразы с функциями вашего
 npm install voice-interface
 ```
 
-Архивы пакета доступны в [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.1.1.tgz`.
+Архивы пакета доступны в [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.1.2.tgz`.
 
 ## Команды сайта
 
@@ -109,10 +109,12 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 ## Адаптеры таблиц
 
+В версии 0.1.2 тесты запускаются с AG Grid Community 37.0.0 и DataTables 3.1.8. Для справки ниже указаны и ранее проверенные версии.
+
 - **Обычный JavaScript** — `vanilla(rows, onChange)` или `filterRows(rows, filters)` из `voice-interface/table`.
-- **TanStack Table 8.21 и 9.3** — `tanstack(table)` из `voice-interface/tanstack`. Включите фильтрацию столбцов и модель отфильтрованных строк. Для категорий используйте `exact`, для чисел — `inNumberRange`.
-- **AG Grid Community 35.3** — `agGrid(api)` из `voice-interface/ag-grid`. Используйте клиентские данные, явные типы ячеек и текстовые или числовые фильтры.
-- **DataTables 2.3** — `dataTables(api)` из `voice-interface/datatables`. Для клиентских строк-объектов добавляется отдельный именованный фильтр поверх поиска таблицы.
+- **TanStack Table 8.21.3 и 9.3.8** — `tanstack(table)` из `voice-interface/tanstack`. Включите фильтрацию столбцов и модель отфильтрованных строк. Для категорий используйте `exact`, для чисел — `inNumberRange`.
+- **AG Grid Community 35.3.1 и 37.0.0** — `agGrid(api)` из `voice-interface/ag-grid`. Используйте клиентские данные, явные типы ячеек и текстовые или числовые фильтры.
+- **DataTables 2.3.8 и 3.1.8** — `dataTables(api)` из `voice-interface/datatables`. Для клиентских строк-объектов добавляется отдельный именованный фильтр поверх поиска таблицы.
 
 Для другой таблицы реализуйте `TableTarget` с методами `read(): Filter[]` и `write(filters: Filter[]): void`. Идентификаторы полей соответствуют ключам строк или колонкам. Для категорий используйте строки, для диапазонов — пары `[min, max]` с включёнными границами.
 
