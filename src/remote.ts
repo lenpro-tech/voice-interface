@@ -55,6 +55,7 @@ const quantities: Record<string, number> = {
 };
 const languages = {
   ru: {
+    language: "ru",
     find: "найди",
     show: "покажи",
     filter: "отфильтруй",
@@ -73,6 +74,7 @@ const languages = {
     blocked: ["не", "без", "или", "кроме"],
   },
   en: {
+    language: "en",
     find: "find",
     show: "show",
     filter: "filter",
@@ -101,6 +103,7 @@ function numberMapping(
   words: typeof languages.en,
   names: string[],
   implicitUnits: Set<string>,
+  numbers: Extract<Column, { type: "number" }>[],
 ) {
   const units = Object.fromEntries(
     Object.entries(column.units ?? {}).map(([key, factor]) => [
@@ -114,9 +117,14 @@ function numberMapping(
     .join("|");
   const field = names.map(quote).join("|");
   const quantity = Object.keys(quantities).join("|");
+  const amount =
+    words.language === "en"
+      ? "(?:\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?|(?:" +
+        quantity +
+        ")(?: thousand)?)"
+      : "(?:\\d+(?:[.,]\\d+)?|" + quantity + ")";
   const maximum = [words.max, ...words.otherBounds].join("|");
-  const bound =
-    "(" + words.min + "|" + maximum + ") (\\d+(?:[.,]\\d+)?|" + quantity + ")";
+  const bound = "(" + words.min + "|" + maximum + ") (" + amount + ")";
   const explicit = new RegExp(
     "(?:^| )(?:" +
       field +
@@ -127,17 +135,32 @@ function numberMapping(
       "))?(?= |$)",
   );
   const implicit = new RegExp(
-    "(?:^| )" + bound + " (" + (suffix || "(?!)") + ")(?= |$)",
+    "(?:^| )" + bound + "(?: (" + (suffix || "(?!)") + "))?(?= |$)",
   );
   return {
     label: column.label,
     parse(phrase: string) {
       const named = phrase.match(explicit);
       const match = named ?? phrase.match(implicit);
-      if (!match || (!named && !implicitUnits.has(match[3]))) return;
+      if (!match || (!named && match[3] && !implicitUnits.has(match[3])))
+        return;
+      const raw = match[2];
       const number =
-        (quantities[match[2]] ?? Number(match[2].replace(",", "."))) *
-        (units[match[3]] ?? 1);
+        (raw.endsWith(" thousand")
+          ? quantities[raw.split(" ")[0]] * 1000
+          : (quantities[raw] ??
+            Number(
+              words.language === "en"
+                ? raw.replaceAll(",", "")
+                : raw.replace(",", "."),
+            ))) * (units[match[3]] ?? 1);
+      if (!named && !match[3]) {
+        const candidates = numbers.filter(
+          (c) =>
+            number >= (c.min ?? -Infinity) && number <= (c.max ?? Infinity),
+        );
+        if (candidates.length !== 1 || candidates[0] !== column) return;
+      }
       const min = column.min ?? Number.MIN_SAFE_INTEGER;
       const max = column.max ?? Number.MAX_SAFE_INTEGER;
       const value: [number, number] =
@@ -167,6 +190,10 @@ export function createRemoteTable<Row>(
   const examples: string[] = [];
   const sorting: string[] = [];
   const sortPhrases = new Map<string, NonNullable<TableQuery["sort"]>>();
+  const numbers = metadata.columns.filter(
+    (column): column is Extract<Column, { type: "number" }> =>
+      column.type === "number",
+  );
   const unitCounts = new Map<string, number>();
   for (const column of metadata.columns) {
     if (column.type !== "number") continue;
@@ -247,7 +274,13 @@ export function createRemoteTable<Row>(
       if (value) examples.push(words.show + " " + (column.example ?? value));
     }
     if (column.type === "number") {
-      schema[column.id] = numberMapping(column, words, names, implicitUnits);
+      schema[column.id] = numberMapping(
+        column,
+        words,
+        names,
+        implicitUnits,
+        numbers,
+      );
       if (column.max !== undefined && column.min !== undefined) {
         const bound = Math.round((column.min + column.max) / 2);
         const unit = Object.entries(column.units ?? {}).find(

@@ -162,8 +162,22 @@ test("English commands infer unique units and reject ambiguous bounds", async ()
           max: 3500,
           sortable: true,
         },
-        { id: "area", label: "Area", type: "number", units: { meters: 1 } },
-        { id: "length", label: "Length", type: "number", units: { meters: 1 } },
+        {
+          id: "area",
+          label: "Area",
+          type: "number",
+          units: { meters: 1 },
+          min: 0,
+          max: 120,
+        },
+        {
+          id: "length",
+          label: "Length",
+          type: "number",
+          units: { meters: 1 },
+          min: 0,
+          max: 120,
+        },
       ],
     },
     {
@@ -187,10 +201,19 @@ test("English commands infer unique units and reject ambiguous bounds", async ()
       pageSize: 10,
     },
   ]);
+  for (const amount of ["2,000", "two thousand"]) {
+    await voice.dispatch(
+      "Find Park in Central up to " + amount + " and sort by rent",
+    );
+    assert.equal(table.query.filters.rent[1], 2000);
+    assert.equal(table.query.sort.direction, "asc");
+  }
+  assert.equal(requests.length, 3);
+  await voice.dispatch("Find Park up to 50");
   await voice.dispatch("Find Park up to 50 meters");
-  assert.equal(requests.length, 1);
+  assert.equal(requests.length, 3);
   await voice.dispatch("Show area up to 50 meters and sort by rent");
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 4);
   assert.equal(table.query.filters.area[1], 50);
   assert.equal(table.query.sort.direction, "asc");
 });
