@@ -120,6 +120,39 @@ For ranges, provide a `parse(phrase)` function returning `{match, value: [min, m
 
 Unmatched terms or conflicting values return null. An optional model adapter can propose values for unresolved categorical fields. The original `suggest(phrase, choices)` callback is also supported. Pass only one of these options. The library validates keys and values and marks the result as suggested. The application must decide whether to apply it. The model can misunderstand a phrase even when its output is valid.
 
+## Server-side tables
+
+[Try the demo](https://vi.itdevstand.com/server.html). For local development run `npm run api` in a separate terminal and `npm run dev` for the site. The API requires Python 3.6+ with SQLite. The `voice-interface/remote` entry point is available from source and local `npm pack` builds. It is not part of npm 0.1.2.
+
+The server supplies `language` and `columns`. Each column needs an `id`, `label` and `type`. Set `searchable` for text search, `values` for enum labels and aliases, and `min`, `max` and `units` for numeric bounds and multipliers. Enable sorting with `sortable`. Use `sortLabel`, `filterLabel` and `aliases` for alternative names. The library generates Russian or English commands and examples in `table.examples`.
+
+```js
+import { createVoice } from "voice-interface";
+import { createRemoteTable } from "voice-interface/remote";
+
+const api = "/api/voice-table";
+const metadata = await fetch(api + "/metadata?lang=en").then((r) => r.json());
+const table = createRemoteTable(metadata, {
+  pageSize: 6,
+  async request(query, signal) {
+    const response = await fetch(api + "/search?lang=en", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(query),
+      signal,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  },
+  onPage: ({ rows, total }) => console.log(rows, total),
+});
+const voice = createVoice(table.commands);
+await table.refresh();
+await voice.dispatch("Find Park");
+```
+
+“Find Park”, “Show in Central” and “Sort by Rent descending” refine the same query. Changing filters or sorting returns to page one. “Reset filters” clears the query. The server validates allowed fields and values, searches, filters and sorts before pagination, then returns `{ rows, total }`. New requests abort older ones. Call `table.dispose()` on unmount.
+
 ### Connect your own model
 
 Use any provider, local runtime, or application backend. No provider SDK is required by Voice Interface. For hosted models, keep API credentials on the server.

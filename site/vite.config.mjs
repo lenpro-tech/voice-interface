@@ -8,12 +8,18 @@ export function config(lang) {
   const guide = readFileSync(resolve(root, "docs", lang + ".md"), "utf8");
   return {
     root,
+    server: { proxy: { "/api/voice-table": "http://127.0.0.1:8291" } },
+    preview: { proxy: { "/api/voice-table": "http://127.0.0.1:8291" } },
     build: {
       assetsInlineLimit: 0,
       outDir: "dist/" + lang,
       emptyOutDir: true,
       rollupOptions: {
-        input: [resolve(root, "index.html"), resolve(root, "docs/index.html")],
+        input: [
+          resolve(root, "index.html"),
+          resolve(root, "docs/index.html"),
+          resolve(root, "server.html"),
+        ],
       },
     },
     plugins: [
@@ -27,6 +33,7 @@ export function config(lang) {
               context.filename.endsWith("/docs/index.html")
                 ? new MarkdownIt().render(guide)
                 : null,
+              context.filename.endsWith("/server.html"),
             );
           },
         },

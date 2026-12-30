@@ -1,6 +1,6 @@
 import { createVoice } from "../src/index.ts";
 import { createTableCommands, vanilla } from "../src/table.ts";
-import { listen } from "../src/browser.js";
+import { message, stop, bindControls } from "./controls.js";
 import { schema, ignore, english } from "./schema.js";
 import { sites } from "./copy.js";
 
@@ -35,14 +35,8 @@ const money = new Intl.NumberFormat(c.locale, {
 const favorites = new Set([0, 4]);
 let visible = rows,
   onlySaved = false,
-  sort = 0,
-  stopListening;
-const status = $("#status"),
-  input = $("input"),
-  mic = $("#mic");
-function message(text) {
-  status.textContent = text || (stopListening ? c.listening : c.note);
-}
+  sort = 0;
+const input = $("input");
 function render() {
   const list = visible.filter((row) => !onlySaved || favorites.has(row.id));
   if (sort) list.sort((a, b) => sort * (a.price - b.price));
@@ -142,14 +136,6 @@ function reset() {
   filters.reset();
   message("");
 }
-function stop() {
-  stopListening?.();
-  stopListening = undefined;
-  voice.reset();
-  mic.lastElementChild.textContent = c.mic;
-  mic.setAttribute("aria-pressed", "false");
-  message("");
-}
 const voice = createVoice(
   [
     ...filters.commands,
@@ -179,40 +165,7 @@ const voice = createVoice(
   ],
   { onPrompt: () => message(c.prompt) },
 );
-async function execute(text, spoken = false) {
-  if (!text.trim()) return;
-  message("");
-  if (await voice.dispatch(text)) input.value = text;
-  else if (!spoken) await filters.search(text);
-}
-mic.onclick = () => {
-  if (stopListening) {
-    stop();
-    return;
-  }
-  mic.setAttribute("aria-pressed", "true");
-  mic.lastElementChild.textContent = c.stop;
-  message(c.loading);
-  stopListening = listen(
-    (text) => execute(text, true),
-    () => message(c.listening),
-    () => {
-      stop();
-      message(c.error);
-    },
-    { language: lang },
-  );
-};
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stop();
-});
-window.addEventListener("pagehide", stop);
-$("form").onsubmit = (event) => {
-  event.preventDefault();
-  execute(input.value);
-};
-for (const button of document.querySelectorAll("[data-command]"))
-  button.onclick = () => execute(button.dataset.command);
+bindControls(voice, filters.search);
 $("#reset").onclick = () => {
   input.value = "";
   reset();
@@ -222,10 +175,5 @@ $("#all").onclick = () => view(false);
 $("#sort").onclick = () => {
   sort = sort === 1 ? -1 : 1;
   render();
-};
-$("#copy").onclick = async () => {
-  await navigator.clipboard.writeText($("code").textContent);
-  $("#copy").textContent = c.copied;
-  setTimeout(() => ($("#copy").textContent = c.copy), 1600);
 };
 render();

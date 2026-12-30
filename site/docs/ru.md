@@ -120,6 +120,39 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 Для числового поля задайте `parse(phrase)`, возвращающий `{match, value: [min, max]}` или undefined. В [демо](https://github.com/lenpro-tech/voice-interface/blob/main/site/schema.js) разбор цены поддерживает одну границу за запрос.
 
+## Серверная таблица
+
+[Открыть демо](https://vi.lenpro.ru/server.html). Для локального запуска выполните `npm run api` в отдельном терминале и `npm run dev` для сайта. Нужен Python 3.6+ с SQLite. Адаптер `voice-interface/remote` доступен в исходном коде и локальной сборке через `npm pack`. В npm 0.1.2 его ещё нет.
+
+Сервер отдаёт метаданные с `language` и массивом `columns`. Для каждой колонки укажите `id`, `label` и `type`. У текстовых полей `searchable` включает полнотекстовый поиск, у категорий `values` задаёт значения и синонимы, у чисел `min`, `max` и `units` задают пределы и множители. `sortable` включает сортировку. Для склонений используйте `sortLabel`, `filterLabel` и `aliases`. Библиотека формирует команды на русском или английском и примеры в `table.examples`.
+
+```js
+import { createVoice } from "voice-interface";
+import { createRemoteTable } from "voice-interface/remote";
+
+const api = "/api/voice-table";
+const metadata = await fetch(api + "/metadata?lang=ru").then((r) => r.json());
+const table = createRemoteTable(metadata, {
+  pageSize: 6,
+  async request(query, signal) {
+    const response = await fetch(api + "/search?lang=ru", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(query),
+      signal,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  },
+  onPage: ({ rows, total }) => console.log(rows, total),
+});
+const voice = createVoice(table.commands);
+await table.refresh();
+await voice.dispatch("Найди парк");
+```
+
+Команды «Найди парк», «Покажи в центре», «Сортируй по цене по убыванию» последовательно уточняют запрос. Фильтры и сортировка возвращают на первую страницу. «Сбрось фильтры» очищает весь запрос. Сервер проверяет допустимые поля и значения, выполняет поиск, фильтры и сортировку до пагинации и возвращает `{ rows, total }`. При новом запросе предыдущий отменяется. При удалении компонента вызовите `table.dispose()`.
+
 ## Подключение модели
 
 Модель можно подключить к приложению через собственный API или SDK. Храните ключи провайдера на сервере.
