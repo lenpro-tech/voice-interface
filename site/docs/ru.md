@@ -10,7 +10,7 @@ Voice Interface связывает фразы с функциями вашего
 npm install voice-interface
 ```
 
-Архивы пакета доступны в [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.1.2.tgz`.
+Архивы пакета доступны в [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). Для локальной сборки выполните `npm ci` и `npm pack` в [репозитории](https://github.com/lenpro-tech/voice-interface), затем установите архив через `npm install ./voice-interface-0.2.0.tgz`.
 
 ## Команды сайта
 
@@ -109,7 +109,7 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 ## Адаптеры таблиц
 
-В версии 0.1.2 тесты запускаются с AG Grid Community 37.0.0 и DataTables 3.1.8. Для справки ниже указаны и ранее проверенные версии.
+В версии 0.2.0 тесты запускаются с AG Grid Community 37.0.0 и DataTables 3.1.8. Для справки ниже указаны и ранее проверенные версии.
 
 - **Обычный JavaScript** — `vanilla(rows, onChange)` или `filterRows(rows, filters)` из `voice-interface/table`.
 - **TanStack Table 8.21.3 и 9.3.8** — `tanstack(table)` из `voice-interface/tanstack`. Включите фильтрацию столбцов и модель отфильтрованных строк. Для категорий используйте `exact`, для чисел — `inNumberRange`.
@@ -122,7 +122,7 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 ## Серверная таблица
 
-[Открыть демо](https://vi.lenpro.ru/server.html). Для локального запуска выполните `npm run api` в отдельном терминале и `npm run dev` для сайта. Нужен Python 3.6+ с SQLite. Адаптер `voice-interface/remote` доступен в исходном коде и локальной сборке через `npm pack`. В npm 0.1.2 его ещё нет.
+[Открыть демо](https://vi.lenpro.ru/server.html). Для локального запуска выполните `npm run api` в отдельном терминале и `npm run dev` для сайта. Нужен Python 3.6+ с SQLite. Для адаптера `voice-interface/remote` установите `voice-interface@0.2.0` или более новую версию.
 
 Сервер отдаёт метаданные с `language` и массивом `columns`. Для каждой колонки укажите `id`, `label` и `type`. У текстовых полей `searchable` включает полнотекстовый поиск, у категорий `values` задаёт значения и синонимы, у чисел `min`, `max` и `units` задают пределы и множители. `sortable` включает сортировку. Для склонений используйте `sortLabel`, `filterLabel` и `aliases`. Библиотека формирует команды на русском или английском и примеры в `table.examples`.
 
