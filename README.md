@@ -14,7 +14,7 @@ Install the ESM package with TypeScript declarations from npm. The core has no r
 npm install voice-interface
 ```
 
-The same archive is available from [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). To build from source, run `npm ci` and `npm pack` in the repository. Install the resulting archive in your app with `npm install ./voice-interface-0.1.1.tgz`.
+The same archive is available from [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). To build from source, run `npm ci` and `npm pack` in the repository. Install the resulting archive in your app with `npm install ./voice-interface-0.1.2.tgz`.
 
 ## Releases
 
@@ -113,12 +113,14 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 Search updates the mentioned columns. Reset clears mapped columns. Undo restores the previous filter snapshot once. For text input use `filters.search(query)` directly. The optional model proposes filters for approval via `filters.confirm()` or `filters.cancel()`. Use `onProposal`, `onDismiss` and `onUnresolved` for UI feedback.
 
-| Adapter                      | Tested versions          | Setup                                                                                                                               |
-| ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `voice-interface/table`      | Plain objects            | `vanilla(rows, onChange)` or `filterRows(rows, filters)`                                                                            |
-| `voice-interface/tanstack`   | TanStack Table 8.21, 9.3 | `tanstack(table)` with column filtering and filtered row model. Use `exact` for categories and `inNumberRange` for numeric columns. |
-| `voice-interface/ag-grid`    | AG Grid Community 35.3   | `agGrid(api)` with client-side rows, text and number filters, explicit cell types and numeric range bounds.                         |
-| `voice-interface/datatables` | DataTables 2.3           | `dataTables(api)` with client-side object rows. Uses a named fixed search alongside existing searches.                              |
+Version 0.1.2 runs the adapter tests with AG Grid Community 37.0.0 and DataTables 3.1.8. The table also lists previously tested versions.
+
+| Adapter                      | Tested versions                  | Setup                                                                                                                               |
+| ---------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `voice-interface/table`      | Plain objects                    | `vanilla(rows, onChange)` or `filterRows(rows, filters)`                                                                            |
+| `voice-interface/tanstack`   | TanStack Table 8.21.3, 9.3.8     | `tanstack(table)` with column filtering and filtered row model. Use `exact` for categories and `inNumberRange` for numeric columns. |
+| `voice-interface/ag-grid`    | AG Grid Community 35.3.1, 37.0.0 | `agGrid(api)` with client-side rows, text and number filters, explicit cell types and numeric range bounds.                         |
+| `voice-interface/datatables` | DataTables 2.3.8, 3.1.8          | `dataTables(api)` with client-side object rows. Uses a named fixed search alongside existing searches.                              |
 
 For a custom adapter implement `TableTarget` with `read(): Filter[]` and `write(filters: Filter[]): void`. Field IDs correspond to column IDs or row keys. Use strings for categories and inclusive `[min, max]` pairs for numeric ranges.
 
