@@ -10,7 +10,7 @@ Install the ESM package with TypeScript declarations from npm. The core has no r
 npm install voice-interface
 ```
 
-The same archive is available from [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). To build from source, run `npm ci` and `npm pack` in the repository. Install the resulting archive in your app with `npm install ./voice-interface-0.1.2.tgz`.
+The same archive is available from [GitHub Releases](https://github.com/lenpro-tech/voice-interface/releases). To build from source, run `npm ci` and `npm pack` in the repository. Install the resulting archive in your app with `npm install ./voice-interface-0.2.0.tgz`.
 
 ## Site commands
 
@@ -105,7 +105,7 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 Search updates the mentioned columns. Reset clears mapped columns. Undo restores the previous filter snapshot once. For text input use `filters.search(query)` directly. The optional model proposes filters for approval via `filters.confirm()` or `filters.cancel()`. Use `onProposal`, `onDismiss` and `onUnresolved` for UI feedback.
 
-Version 0.1.2 runs the adapter tests with AG Grid Community 37.0.0 and DataTables 3.1.8. The table also lists previously tested versions.
+Version 0.2.0 runs the adapter tests with AG Grid Community 37.0.0 and DataTables 3.1.8. The table also lists previously tested versions.
 
 | Adapter                      | Tested versions                  | Setup                                                                                                                               |
 | ---------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,7 +122,7 @@ Unmatched terms or conflicting values return null. An optional model adapter can
 
 ## Server-side tables
 
-[Try the demo](https://vi.itdevstand.com/server.html). For local development run `npm run api` in a separate terminal and `npm run dev` for the site. The API requires Python 3.6+ with SQLite. The `voice-interface/remote` entry point is available from source and local `npm pack` builds. It is not part of npm 0.1.2.
+[Try the demo](https://vi.itdevstand.com/server.html). For local development run `npm run api` in a separate terminal and `npm run dev` for the site. The API requires Python 3.6+ with SQLite. Install `voice-interface@0.2.0` or later to use `voice-interface/remote`.
 
 The server supplies `language` and `columns`. Each column needs an `id`, `label` and `type`. Set `searchable` for text search, `values` for enum labels and aliases, and `min`, `max` and `units` for numeric bounds and multipliers. Enable sorting with `sortable`. Use `sortLabel`, `filterLabel` and `aliases` for alternative names. The library generates Russian or English commands and examples in `table.examples`.
 
