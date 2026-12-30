@@ -1,6 +1,6 @@
 import type { Command } from "./index.js";
 import { clean } from "./text.js";
-import { resolveFilters, type Schema } from "./filters.js";
+import { matchFilters, type Schema } from "./filters.js";
 
 export type Column = {
   id: string;
@@ -55,14 +55,18 @@ const quantities: Record<string, number> = {
 };
 const languages = {
   ru: {
+    language: "ru",
     find: "найди",
     show: "покажи",
     filter: "отфильтруй",
     sort: "сортируй по",
+    sortAlt: "отсортируй по",
+    join: "и",
     asc: "по возрастанию",
     desc: "по убыванию",
     min: "от",
     max: "до",
+    otherBounds: [],
     reset: "сбрось фильтры",
     next: "следующая страница",
     back: "предыдущая страница",
@@ -70,14 +74,18 @@ const languages = {
     blocked: ["не", "без", "или", "кроме"],
   },
   en: {
+    language: "en",
     find: "find",
     show: "show",
     filter: "filter",
     sort: "sort by",
+    sortAlt: "order by",
+    join: "and",
     asc: "ascending",
     desc: "descending",
     min: "from",
     max: "up to",
+    otherBounds: ["under", "below"],
     reset: "reset filters",
     next: "next page",
     back: "previous page",
@@ -94,6 +102,8 @@ function numberMapping(
   column: Extract<Column, { type: "number" }>,
   words: typeof languages.en,
   names: string[],
+  implicitUnits: Set<string>,
+  numbers: Extract<Column, { type: "number" }>[],
 ) {
   const units = Object.fromEntries(
     Object.entries(column.units ?? {}).map(([key, factor]) => [
@@ -107,27 +117,50 @@ function numberMapping(
     .join("|");
   const field = names.map(quote).join("|");
   const quantity = Object.keys(quantities).join("|");
-  const pattern = new RegExp(
+  const amount =
+    words.language === "en"
+      ? "(?:\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?|(?:" +
+        quantity +
+        ")(?: thousand)?)"
+      : "(?:\\d+(?:[.,]\\d+)?|" + quantity + ")";
+  const maximum = [words.max, ...words.otherBounds].join("|");
+  const bound = "(" + words.min + "|" + maximum + ") (" + amount + ")";
+  const explicit = new RegExp(
     "(?:^| )(?:" +
       field +
-      ") (" +
-      words.min +
-      "|" +
-      words.max +
-      ") ((?:\\d+(?:[.,]\\d+)?|" +
-      quantity +
-      "))(?: (" +
+      ") " +
+      bound +
+      "(?: (" +
       (suffix || "(?!)") +
       "))?(?= |$)",
+  );
+  const implicit = new RegExp(
+    "(?:^| )" + bound + "(?: (" + (suffix || "(?!)") + "))?(?= |$)",
   );
   return {
     label: column.label,
     parse(phrase: string) {
-      const match = phrase.match(pattern);
-      if (!match) return;
+      const named = phrase.match(explicit);
+      const match = named ?? phrase.match(implicit);
+      if (!match || (!named && match[3] && !implicitUnits.has(match[3])))
+        return;
+      const raw = match[2];
       const number =
-        (quantities[match[2]] ?? Number(match[2].replace(",", "."))) *
-        (units[match[3]] ?? 1);
+        (raw.endsWith(" thousand")
+          ? quantities[raw.split(" ")[0]] * 1000
+          : (quantities[raw] ??
+            Number(
+              words.language === "en"
+                ? raw.replaceAll(",", "")
+                : raw.replace(",", "."),
+            ))) * (units[match[3]] ?? 1);
+      if (!named && !match[3]) {
+        const candidates = numbers.filter(
+          (c) =>
+            number >= (c.min ?? -Infinity) && number <= (c.max ?? Infinity),
+        );
+        if (candidates.length !== 1 || candidates[0] !== column) return;
+      }
       const min = column.min ?? Number.MIN_SAFE_INTEGER;
       const max = column.max ?? Number.MAX_SAFE_INTEGER;
       const value: [number, number] =
@@ -156,6 +189,20 @@ export function createRemoteTable<Row>(
   const fields = new Set<string>();
   const examples: string[] = [];
   const sorting: string[] = [];
+  const sortPhrases = new Map<string, NonNullable<TableQuery["sort"]>>();
+  const numbers = metadata.columns.filter(
+    (column): column is Extract<Column, { type: "number" }> =>
+      column.type === "number",
+  );
+  const unitCounts = new Map<string, number>();
+  for (const column of metadata.columns) {
+    if (column.type !== "number") continue;
+    for (const unit of Object.keys(column.units ?? {}).map(clean))
+      unitCounts.set(unit, (unitCounts.get(unit) ?? 0) + 1);
+  }
+  const implicitUnits = new Set(
+    [...unitCounts].filter(([, count]) => count === 1).map(([unit]) => unit),
+  );
   const commands: Command[] = [];
   const pageSize = options.pageSize ?? 10;
   if (!Number.isInteger(pageSize) || pageSize < 1)
@@ -164,7 +211,7 @@ export function createRemoteTable<Row>(
   let query = initial;
   let total = 0;
   let active: AbortController | undefined;
-  let revision = 0;
+
   async function load(next: TableQuery) {
     active?.abort();
     const request = new AbortController();
@@ -182,7 +229,6 @@ export function createRemoteTable<Row>(
     }
   }
   function update(change: Partial<TableQuery>) {
-    revision++;
     return load({ ...query, page: 1, ...change });
   }
   function sort(id: string, direction: "asc" | "desc" = "asc") {
@@ -228,7 +274,13 @@ export function createRemoteTable<Row>(
       if (value) examples.push(words.show + " " + (column.example ?? value));
     }
     if (column.type === "number") {
-      schema[column.id] = numberMapping(column, words, names);
+      schema[column.id] = numberMapping(
+        column,
+        words,
+        names,
+        implicitUnits,
+        numbers,
+      );
       if (column.max !== undefined && column.min !== undefined) {
         const bound = Math.round((column.min + column.max) / 2);
         const unit = Object.entries(column.units ?? {}).find(
@@ -247,15 +299,22 @@ export function createRemoteTable<Row>(
       }
     }
     if (column.sortable) {
-      const phrases = names.map((name) => words.sort + " " + name);
-      commands.push({
-        phrases: [...phrases, ...phrases.map((p) => p + " " + words.asc)],
-        run: () => sort(column.id),
-      });
-      commands.push({
-        phrases: phrases.map((p) => p + " " + words.desc),
-        run: () => sort(column.id, "desc"),
-      });
+      const phrases = [words.sort, words.sortAlt].flatMap((prefix) =>
+        names.map((name) => prefix + " " + name),
+      );
+      const ascending = [
+        ...phrases,
+        ...phrases.map((p) => p + " " + words.asc),
+      ];
+      const descending = phrases.map((p) => p + " " + words.desc);
+      for (const phrase of ascending)
+        sortPhrases.set(phrase, { id: column.id, direction: "asc" });
+      for (const phrase of descending)
+        sortPhrases.set(phrase, { id: column.id, direction: "desc" });
+      commands.push(
+        { phrases: ascending, run: () => sort(column.id) },
+        { phrases: descending, run: () => sort(column.id, "desc") },
+      );
       sorting.push(
         words.sort +
           " " +
@@ -268,34 +327,52 @@ export function createRemoteTable<Row>(
   const searchable = metadata.columns.some(
     (c) => c.type === "text" && c.searchable,
   );
-  async function search(text: string, allowText = true) {
-    const current = ++revision;
-    const phrase = clean(text);
+  const operators = new Set([
+    words.min,
+    words.max.split(" ")[0],
+    ...words.otherBounds,
+    words.sort.split(" ")[0],
+    words.sortAlt.split(" ")[0],
+  ]);
+  function search(text: string, allowText = true) {
+    let phrase = clean(text);
+    const change: Partial<TableQuery> = {};
+    for (const [suffix, order] of sortPhrases) {
+      if (phrase === suffix || phrase.endsWith(" " + suffix)) {
+        change.sort = order;
+        phrase = phrase.slice(0, -suffix.length).trim();
+        if (phrase.endsWith(" " + words.join))
+          phrase = phrase.slice(0, -words.join.length).trim();
+        break;
+      }
+    }
+    if (!phrase && change.sort) return update(change);
     const tokens = phrase.split(" ");
     if (tokens.some((token) => words.blocked.includes(token)))
       return options.onUnresolved?.();
-    const result = await resolveFilters(phrase, schema, {
-      ignore: words.ignore,
-      blocked: words.blocked,
-    });
-    if (current !== revision) return;
-    if (result) {
-      const filters = { ...query.filters };
-      for (const { id, value } of result.filters) {
-        if (typeof value === "string") filters[id] = value;
-        else if (Array.isArray(value)) filters[id] = [value[0], value[1]];
+    const result = matchFilters(phrase, schema, words.ignore);
+    if (!result) return options.onUnresolved?.();
+    const { filters, unknown } = result;
+    if (unknown.length) {
+      if (
+        !allowText ||
+        !searchable ||
+        unknown.some((token) => operators.has(token))
+      )
+        return options.onUnresolved?.();
+      change.search = filters.length ? unknown.join(" ") : phrase;
+    }
+    if (filters.length) {
+      change.filters = { ...query.filters };
+      for (const { id, value } of filters) {
+        if (typeof value === "string") change.filters[id] = value;
+        else if (Array.isArray(value))
+          change.filters[id] = [value[0], value[1]];
       }
-      return update({ filters });
     }
-    if (
-      allowText &&
-      searchable &&
-      phrase &&
-      !tokens.some((token) => token === words.min || token === words.max)
-    ) {
-      return update({ search: phrase });
-    }
-    options.onUnresolved?.();
+    if (!filters.length && !change.search && !change.sort)
+      return options.onUnresolved?.();
+    return update(change);
   }
   function reset() {
     return update(initial);
@@ -341,7 +418,6 @@ export function createRemoteTable<Row>(
       return query;
     },
     dispose() {
-      revision++;
       active?.abort();
     },
   };
