@@ -60,23 +60,16 @@ def query(db, lang, data):
     text, filters = data.get("search", ""), data.get("filters", {})
     if not isinstance(text, str) or len(text) > 100 or not isinstance(filters, dict):
         raise ValueError()
-    where, params = ["lang = ?"], [lang]
-    if text.strip():
-        where.append("instr(normalized, ?) > 0")
-        params.append(text.strip().casefold())
     for key, value in filters.items():
         column = columns[key]
         if column["type"] == "enum" and isinstance(value, str) and value in column["values"]:
-            where.append(key + " = ?")
-            params.append(value)
-        elif (column["type"] == "number" and isinstance(value, list) and len(value) == 2
-              and all(type(x) in (float, int) and math.isfinite(x) for x in value)
-              and column["min"] <= value[0] <= value[1] <= column["max"]):
-            where.append(key + " BETWEEN ? AND ?")
-            params.extend(value)
-        else:
-            raise ValueError()
-    order = "id"
+            continue
+        if (column["type"] == "number" and isinstance(value, list) and len(value) == 2
+                and all(type(x) in (float, int) and math.isfinite(x) for x in value)
+                and column["min"] <= value[0] <= value[1] <= column["max"]):
+            continue
+        raise ValueError()
+    order = ""
     if "sort" in data:
         sort = data["sort"]
         if not isinstance(sort, dict) or set(sort) != {"id", "direction"}:
@@ -84,11 +77,37 @@ def query(db, lang, data):
         key, direction = sort["id"], sort["direction"]
         if not columns[key]["sortable"] or direction not in ("asc", "desc"):
             raise ValueError()
-        order = key + " " + direction + ", id"
-    clause = " FROM apartments WHERE " + " AND ".join(where)
+        order = key + ":" + direction
+    params = {
+        "lang": lang, "search": text.strip().casefold(),
+        "district": filters.get("district"),
+        "area_min": filters.get("area", [None, None])[0],
+        "area_max": filters.get("area", [None, None])[1],
+        "price_min": filters.get("price", [None, None])[0],
+        "price_max": filters.get("price", [None, None])[1],
+        "sort": order, "size": size, "offset": (page - 1) * size,
+    }
+    clause = """
+        FROM apartments
+        WHERE lang = :lang AND instr(normalized, :search) > 0
+          AND (:district IS NULL OR district = :district)
+          AND (:area_min IS NULL OR area BETWEEN :area_min AND :area_max)
+          AND (:price_min IS NULL OR price BETWEEN :price_min AND :price_max)
+    """
     total = db.execute("SELECT COUNT(*)" + clause, params).fetchone()[0]
-    rows = db.execute("SELECT id,name,district,area,price" + clause + " ORDER BY " + order +
-                      " LIMIT ? OFFSET ?", params + [size, (page - 1) * size])
+    rows = db.execute("SELECT id,name,district,area,price" + clause + """
+        ORDER BY
+          CASE WHEN :sort = 'name:asc' THEN name END ASC,
+          CASE WHEN :sort = 'name:desc' THEN name END DESC,
+          CASE WHEN :sort = 'district:asc' THEN district END ASC,
+          CASE WHEN :sort = 'district:desc' THEN district END DESC,
+          CASE WHEN :sort = 'area:asc' THEN area END ASC,
+          CASE WHEN :sort = 'area:desc' THEN area END DESC,
+          CASE WHEN :sort = 'price:asc' THEN price END ASC,
+          CASE WHEN :sort = 'price:desc' THEN price END DESC,
+          id
+        LIMIT :size OFFSET :offset
+    """, params)
     return {"total": total, "rows": [dict(row) for row in rows]}
 
 
