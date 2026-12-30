@@ -122,7 +122,7 @@ await voice.dispatch("Покажи двухкомнатную квартиру")
 
 ## Серверная таблица
 
-[Открыть демо](https://vi.lenpro.ru/server.html). Для локального запуска выполните `npm run api` в отдельном терминале и `npm run dev` для сайта. Нужен Python 3.6+ с SQLite. Для адаптера `voice-interface/remote` установите `voice-interface@0.2.0` или более новую версию.
+[Открыть демо](https://vi.lenpro.ru/server.html). Для локального запуска выполните `npm run api` в отдельном терминале и `npm run dev` для сайта. Нужен Python 3.6+ с SQLite. Для адаптера `voice-interface/remote` нужна версия `voice-interface` 0.2.0 или новее.
 
 Сервер отдаёт метаданные с `language` и массивом `columns`. Для каждой колонки укажите `id`, `label` и `type`. У текстовых полей `searchable` включает полнотекстовый поиск, у категорий `values` задаёт значения и синонимы, у чисел `min`, `max` и `units` задают пределы и множители. `sortable` включает сортировку. Для склонений используйте `sortLabel`, `filterLabel` и `aliases`. Библиотека формирует команды на русском или английском и примеры в `table.examples`.
 
